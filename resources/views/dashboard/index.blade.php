@@ -176,6 +176,8 @@
                     <div id="dashboard-map-breadcrumb" class="small text-muted mb-2">Indonesia</div>
                     <div id="dashboard-map-state" class="alert alert-secondary py-2 small mb-2" role="status">Memuat data peta...</div>
                     <div id="dashboard-map" role="img" aria-label="Peta persebaran SPM berdasarkan provinsi"></div>
+                    <div id="dashboard-map-boundary-state" class="small text-muted mt-2" role="status" aria-live="polite">Klik provinsi untuk melihat batas wilayah kabupaten/kota.</div>
+                    <p class="small text-muted mb-0">Sumber batas wilayah: Badan Informasi Geospasial (BIG), Edisi Tahun 2026 Semester 1. Data batas indikatif dan bukan referensi hukum.</p>
                     <div id="dashboard-map-detail" class="mt-3" hidden></div>
                 </div>
             </div>
@@ -216,6 +218,11 @@
         let geocodeQueue = Promise.resolve();
         let lastGeocodeRequest = 0;
         let selectedRegencyMarker = null;
+        const regencyBoundaryUrl = 'https://raw.githubusercontent.com/dmxsan/indonesia-admin-boundaries/v2026.06/processed-data/simplified/03-districts/indonesia_districts.geojson';
+        let regencyBoundaryDataPromise = null;
+        let dashboardRegencyBoundaryLayer = null;
+        let selectedRegencyBoundaryLayer = null;
+        let regencyBoundaryRequestId = 0;
         const mapColors = {
             'Sangat Baik': '#198754',
             'Baik': '#0d6efd',
@@ -289,9 +296,15 @@
                 .trim();
 
             if (['DI YOGYAKARTA', 'DAERAH ISTIMEWA YOGYAKARTA'].includes(normalized)) return 'YOGYAKARTA';
-            if (['DKI JAKARTA', 'JAKARTA'].includes(normalized)) return 'JAKARTA';
+            if (['DAERAH KHUSUS IBUKOTA JAKARTA', 'DKI JAKARTA', 'JAKARTA'].includes(normalized)) return 'JAKARTA';
 
             return normalized.replace(/\s+/g, '');
+        }
+
+        function regencyKey(name) {
+            return (name || '').toLocaleUpperCase('id-ID').trim()
+                .replace(/^(KAB(?:UPATEN)?|KOTA)\.?\s+/u, '')
+                .replace(/[^\p{L}\p{N}]+/gu, '');
         }
 
         function categoryForIndex(index) {
@@ -309,13 +322,128 @@
                 .map((province) => [province.geojson_code, province]));
         }
 
+        function loadRegencyBoundaryData() {
+            if (!regencyBoundaryDataPromise) {
+                regencyBoundaryDataPromise = fetch(regencyBoundaryUrl, {
+                    headers: { Accept: 'application/geo+json, application/json' },
+                })
+                    .then((response) => {
+                        if (!response.ok) throw new Error('Regency boundary request failed.');
+                        return response.json();
+                    })
+                    .then((data) => {
+                        if (!Array.isArray(data.features)) throw new Error('Regency boundary data has an unexpected format.');
+                        return data;
+                    })
+                    .catch((error) => {
+                        regencyBoundaryDataPromise = null;
+                        throw error;
+                    });
+            }
+
+            return regencyBoundaryDataPromise;
+        }
+
+        function clearRegencyBoundaries() {
+            regencyBoundaryRequestId++;
+            if (dashboardRegencyBoundaryLayer) {
+                dashboardMap.removeLayer(dashboardRegencyBoundaryLayer);
+                dashboardRegencyBoundaryLayer = null;
+            }
+            selectedRegencyBoundaryLayer = null;
+            document.getElementById('dashboard-map-boundary-state').textContent = 'Klik provinsi untuk melihat batas wilayah kabupaten/kota.';
+        }
+
+        async function showRegencyBoundaries(provinceData) {
+            const requestId = ++regencyBoundaryRequestId;
+            if (dashboardRegencyBoundaryLayer) {
+                dashboardMap.removeLayer(dashboardRegencyBoundaryLayer);
+                dashboardRegencyBoundaryLayer = null;
+            }
+            selectedRegencyBoundaryLayer = null;
+
+            if (!provinceData) {
+                document.getElementById('dashboard-map-boundary-state').textContent = 'Data provinsi tidak tersedia untuk menampilkan batas kabupaten/kota.';
+                return;
+            }
+
+            const boundaryState = document.getElementById('dashboard-map-boundary-state');
+            boundaryState.textContent = `Memuat batas kabupaten/kota ${provinceData.province_name}...`;
+
+            try {
+                const data = await loadRegencyBoundaryData();
+                if (requestId !== regencyBoundaryRequestId) return;
+
+                const features = data.features.filter((feature) => mapKey(feature.properties?.WADMPR || '') === provinceData.map_key);
+                if (features.length === 0) throw new Error(`No regency boundaries found for ${provinceData.province_name}.`);
+
+                dashboardRegencyBoundaryLayer = L.geoJson({ type: 'FeatureCollection', features }, {
+                    style: { color: '#ffffff', weight: 1.2, opacity: 0.95, fillColor: '#ffffff', fillOpacity: 0.02 },
+                    onEachFeature: (feature, layer) => {
+                        const regencyName = feature.properties?.WADMKK || 'Kabupaten/kota tidak diketahui';
+                        const regency = provinceData.regencies.find((item) => regencyKey(item.regency_name || item.name) === regencyKey(regencyName));
+                        const tooltip = document.createElement('div');
+                        addText(tooltip, 'strong', regency?.regency_name || regencyName);
+                        addText(tooltip, 'div', regency
+                            ? `${Number(regency.spm).toFixed(2)} · ${regency.category}`
+                            : 'Belum ada data SPM');
+
+                        layer.bindTooltip(tooltip, { sticky: true });
+                        layer.on({
+                            mouseover: (event) => {
+                                if (event.target !== selectedRegencyBoundaryLayer) {
+                                    event.target.setStyle({ color: '#1f2937', weight: 2, fillOpacity: 0.12 });
+                                }
+                            },
+                            mouseout: (event) => {
+                                if (event.target !== selectedRegencyBoundaryLayer) {
+                                    dashboardRegencyBoundaryLayer.resetStyle(event.target);
+                                }
+                            },
+                            click: (event) => {
+                                L.DomEvent.stopPropagation(event.originalEvent);
+                                if (selectedRegencyBoundaryLayer) {
+                                    dashboardRegencyBoundaryLayer.resetStyle(selectedRegencyBoundaryLayer);
+                                }
+                                selectedRegencyBoundaryLayer = event.target;
+                                selectedRegencyBoundaryLayer.setStyle({ color: '#1f2937', weight: 2.5, fillOpacity: 0.18 });
+
+                                if (selectedRegencyMarker) {
+                                    dashboardMap.removeLayer(selectedRegencyMarker);
+                                    selectedRegencyMarker = null;
+                                }
+
+                                if (regency) {
+                                    showRegencyDetail(provinceData, regency, false);
+                                } else {
+                                    showRegencyBoundaryWithoutData(provinceData, regencyName);
+                                }
+
+                                dashboardMap.closePopup();
+                                L.popup()
+                                    .setLatLng(event.latlng)
+                                    .setContent(createRegencyPopup(provinceData, regencyName, regency))
+                                    .openOn(dashboardMap);
+                            },
+                        });
+                    },
+                }).addTo(dashboardMap);
+                dashboardRegencyBoundaryLayer.bringToFront();
+                boundaryState.textContent = `Menampilkan batas ${features.length} kabupaten/kota di ${provinceData.province_name}. Klik wilayah untuk melihat indeksnya.`;
+            } catch (error) {
+                if (requestId !== regencyBoundaryRequestId) return;
+                boundaryState.textContent = 'Batas kabupaten/kota gagal dimuat. Silakan pilih provinsi lagi untuk mencoba.';
+                console.error('Error loading regency boundaries:', error);
+            }
+        }
+
         function provinceForFeature(feature) {
             const code = String(feature.properties.KODE_PROV || '').trim();
 
             return mapDataByGeojsonCode[code] || mapDataDb[mapKey(feature.properties.PROVINSI)] || null;
         }
 
-        function showRegencyDetail(provinceData, regency) {
+        function showRegencyDetail(provinceData, regency, locateOnMap = true) {
             const detail = document.getElementById('dashboard-map-detail');
             detail.hidden = false;
             detail.replaceChildren();
@@ -335,9 +463,19 @@
             header.appendChild(score);
             section.appendChild(header);
             appendMetrics(section, regency.metrics || {});
-            addText(section, 'p', 'Peta memakai lokasi administratif OpenStreetMap; batas kabupaten/kota belum tersedia pada GeoJSON lokal.', 'text-muted small mb-0');
             detail.appendChild(section);
-            locateRegency(provinceData, regency);
+            if (locateOnMap) locateRegency(provinceData, regency);
+        }
+
+        function showRegencyBoundaryWithoutData(provinceData, regencyName) {
+            const detail = document.getElementById('dashboard-map-detail');
+            detail.hidden = false;
+            detail.replaceChildren();
+            const section = document.createElement('section');
+            section.className = 'dashboard-area-detail';
+            addText(section, 'h6', `${regencyName} / ${provinceData.province_name}`, 'fw-bold mb-2');
+            addText(section, 'p', `Belum ada data SPM yang dipublikasikan untuk wilayah ini pada tahun ${mapPayload.year ?? 'ini'}.`, 'text-muted mb-0');
+            detail.appendChild(section);
         }
 
         function appendMetrics(parent, metrics) {
@@ -484,6 +622,23 @@
             return wrapper;
         }
 
+        function createRegencyPopup(provinceData, regencyName, regency) {
+            const wrapper = document.createElement('div');
+            addText(wrapper, 'h6', regency?.regency_name || regencyName, 'fw-bold mb-1');
+            addText(wrapper, 'p', provinceData.province_name, 'small text-muted mb-2');
+
+            if (!regency) {
+                addText(wrapper, 'p', `Belum ada data SPM tahun ${mapPayload.year ?? 'ini'}.`, 'mb-0 text-muted');
+                return wrapper;
+            }
+
+            addText(wrapper, 'strong', `Indeks SPM: ${Number(regency.spm).toFixed(2)}`, 'd-block mb-2');
+            const badge = addText(wrapper, 'span', regency.category, 'badge text-white');
+            badge.style.backgroundColor = mapColors[regency.category];
+
+            return wrapper;
+        }
+
         function provinceColor(provinceName) {
             const provinceData = mapDataDb[mapKey(provinceName)];
             return mapColors[categoryForIndex(provinceData?.spm)];
@@ -532,6 +687,7 @@
                                 dashboardMap.fitBounds(selectedProvinceLayer.getBounds(), { padding: [24, 24] });
                                 document.getElementById('dashboard-map-breadcrumb').textContent = `Indonesia / ${provinceName}`;
                                 showProvinceDetail(provinceData);
+                                showRegencyBoundaries(provinceData);
                             }
                         });
                     }
@@ -588,6 +744,8 @@
                 rebuildMapIndexes();
                 document.getElementById('dashboard-map-detail').hidden = true;
                 document.getElementById('dashboard-map-detail').replaceChildren();
+                clearRegencyBoundaries();
+                selectedProvinceLayer = null;
                 if (selectedRegencyMarker) dashboardMap.removeLayer(selectedRegencyMarker);
                 dashboardMap.removeLayer(dashboardGeoJsonLayer);
                 dashboardGeoJsonLayer = L.geoJson(dashboardGeoJsonData, {
@@ -613,6 +771,7 @@
                                 dashboardMap.fitBounds(selectedProvinceLayer.getBounds(), { padding: [24, 24] });
                                 document.getElementById('dashboard-map-breadcrumb').textContent = `Indonesia / ${provinceName}`;
                                 showProvinceDetail(provinceData);
+                                showRegencyBoundaries(provinceData);
                             },
                         });
                     },

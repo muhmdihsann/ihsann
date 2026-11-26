@@ -121,6 +121,9 @@ class PublicMapTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('dashboard-map-detail', false)
+            ->assertSee('dashboard-map-boundary-state', false)
+            ->assertSee('Klik wilayah untuk melihat indeksnya.')
+            ->assertSee('Badan Informasi Geospasial (BIG)')
             ->assertSee('dashboard-area-metrics', false)
             ->assertSee('Kabupaten/kota terdata');
     }
