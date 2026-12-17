@@ -1226,6 +1226,10 @@
                 return regencyBoundaryDataPromise;
             }
 
+            loadRegencyBoundaryData().catch(function (error) {
+                console.error('Error preloading public regency boundaries:', error);
+            });
+
             function showRegencyMapDetail(province, regency) {
                 publicMapDetail.replaceChildren(createAreaDetail(Object.assign({ type: 'regency' }, regency), province));
                 publicMapDetail.hidden = false;
@@ -1294,7 +1298,7 @@
                     if (features.length === 0) throw new Error('No regency boundaries found for ' + province.province_name + '.');
 
                     regencyBoundaryLayer = L.geoJson({ type: 'FeatureCollection', features: features }, {
-                        style: { color: '#ffffff', weight: 1.2, opacity: 0.95, fillColor: '#ffffff', fillOpacity: 0.02 },
+                        style: { color: '#334155', weight: 1.5, opacity: 0.95, fillColor: '#38bdf8', fillOpacity: 0.14 },
                         onEachFeature: function (feature, layer) {
                             var regencyName = feature.properties?.WADMKK || 'Kabupaten/kota tidak diketahui';
                             var regency = (province.regencies || []).find(function (item) {
