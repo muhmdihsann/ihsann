@@ -244,6 +244,8 @@
                     </div>
                 </div>
             </div>
+            <p id="public-map-boundary-state" class="sp-area-detail__subtitle mt-2" role="status" aria-live="polite">Klik provinsi untuk melihat batas kabupaten/kota.</p>
+            <p class="sp-area-detail__subtitle">Sumber batas wilayah: Badan Informasi Geospasial (BIG), Edisi Tahun 2026 Semester 1. Data batas indikatif dan bukan referensi hukum.</p>
             <div class="sp-map-detail" id="public-map-detail" aria-live="polite" hidden></div>
         </div>
     </section>
@@ -909,6 +911,11 @@
             var mapDataDb = {};
             var mapDataByGeojsonCode = {};
             var selectedProvinceLayer = null;
+            var regencyBoundaryUrl = 'https://raw.githubusercontent.com/dmxsan/indonesia-admin-boundaries/v2026.06/processed-data/simplified/03-districts/indonesia_districts.geojson';
+            var regencyBoundaryDataPromise = null;
+            var regencyBoundaryLayer = null;
+            var selectedRegencyBoundaryLayer = null;
+            var regencyBoundaryRequestId = 0;
             var dashboardGeoJsonLayer = null;
             var hotspotProvinceLayers = [];
             var hotspotProvinceCounts = [];
@@ -951,7 +958,7 @@
                     .trim();
 
                 if (['DI YOGYAKARTA', 'DAERAH ISTIMEWA YOGYAKARTA'].includes(normalized)) return 'YOGYAKARTA';
-                if (['DKI JAKARTA', 'JAKARTA'].includes(normalized)) return 'JAKARTA';
+                if (['DAERAH KHUSUS IBUKOTA JAKARTA', 'DKI JAKARTA', 'JAKARTA'].includes(normalized)) return 'JAKARTA';
 
                 return normalized.replace(/\s+/g, '');
             }
@@ -1195,6 +1202,145 @@
             function provinceForFeature(feature) {
                 var code = String(feature.properties.KODE_PROV || '').trim();
                 return mapDataByGeojsonCode[code] || mapDataDb[mapKey(feature.properties.PROVINSI)] || null;
+            }
+
+            function loadRegencyBoundaryData() {
+                if (!regencyBoundaryDataPromise) {
+                    regencyBoundaryDataPromise = fetch(regencyBoundaryUrl, {
+                        headers: { Accept: 'application/geo+json, application/json' },
+                    })
+                        .then(function (response) {
+                            if (!response.ok) throw new Error('Regency boundary request failed.');
+                            return response.json();
+                        })
+                        .then(function (data) {
+                            if (!Array.isArray(data.features)) throw new Error('Regency boundary data has an unexpected format.');
+                            return data;
+                        })
+                        .catch(function (error) {
+                            regencyBoundaryDataPromise = null;
+                            throw error;
+                        });
+                }
+
+                return regencyBoundaryDataPromise;
+            }
+
+            function showRegencyMapDetail(province, regency) {
+                publicMapDetail.replaceChildren(createAreaDetail(Object.assign({ type: 'regency' }, regency), province));
+                publicMapDetail.hidden = false;
+            }
+
+            function showUnpublishedRegencyMapDetail(province, regencyName) {
+                var detail = document.createElement('section');
+                detail.className = 'sp-area-detail';
+                addText(detail, 'h3', regencyName + ' · ' + province.province_name, 'sp-area-detail__title');
+                addText(detail, 'p', 'Belum ada data SPM yang dipublikasikan untuk wilayah ini pada tahun ' + (mapPayload.year ?? 'ini') + '.', 'sp-area-detail__subtitle');
+                publicMapDetail.replaceChildren(detail);
+                publicMapDetail.hidden = false;
+            }
+
+            async function showRegencyBoundaries(province) {
+                var requestId = ++regencyBoundaryRequestId;
+                if (regencyBoundaryLayer) {
+                    mapSpm.removeLayer(regencyBoundaryLayer);
+                    regencyBoundaryLayer = null;
+                }
+                selectedRegencyBoundaryLayer = null;
+                if (selectedRegencyMarker) {
+                    mapSpm.removeLayer(selectedRegencyMarker);
+                    selectedRegencyMarker = null;
+                }
+
+                var boundaryState = document.getElementById('public-map-boundary-state');
+                if (!province) {
+                    boundaryState.textContent = 'Data provinsi tidak tersedia untuk menampilkan batas kabupaten/kota.';
+                    return;
+                }
+
+                boundaryState.textContent = 'Memuat batas kabupaten/kota ' + province.province_name + '…';
+                try {
+                    var data = await loadRegencyBoundaryData();
+                    if (requestId !== regencyBoundaryRequestId) return;
+
+                    var features = data.features.filter(function (feature) {
+                        return mapKey(feature.properties?.WADMPR || '') === province.map_key;
+                    });
+                    if (features.length === 0) throw new Error('No regency boundaries found for ' + province.province_name + '.');
+
+                    regencyBoundaryLayer = L.geoJson({ type: 'FeatureCollection', features: features }, {
+                        style: { color: '#ffffff', weight: 1.2, opacity: 0.95, fillColor: '#ffffff', fillOpacity: 0.02 },
+                        onEachFeature: function (feature, layer) {
+                            var regencyName = feature.properties?.WADMKK || 'Kabupaten/kota tidak diketahui';
+                            var regency = (province.regencies || []).find(function (item) {
+                                return searchKey(item.regency_name || item.name) === searchKey(regencyName);
+                            });
+                            var tooltip = document.createElement('div');
+                            addText(tooltip, 'strong', regency?.regency_name || regencyName);
+                            addText(tooltip, 'div', regency
+                                ? Number(regency.spm).toFixed(2) + ' · ' + regency.category
+                                : 'Belum ada data SPM');
+
+                            layer.bindTooltip(tooltip, { sticky: true });
+                            layer.on({
+                                mouseover: function (event) {
+                                    if (event.target !== selectedRegencyBoundaryLayer) {
+                                        event.target.setStyle({ color: '#1f2937', weight: 2, fillOpacity: 0.12 });
+                                    }
+                                },
+                                mouseout: function (event) {
+                                    if (event.target !== selectedRegencyBoundaryLayer) {
+                                        regencyBoundaryLayer.resetStyle(event.target);
+                                    }
+                                },
+                                click: function (event) {
+                                    L.DomEvent.stopPropagation(event.originalEvent);
+                                    if (selectedRegencyBoundaryLayer) {
+                                        regencyBoundaryLayer.resetStyle(selectedRegencyBoundaryLayer);
+                                    }
+                                    selectedRegencyBoundaryLayer = event.target;
+                                    selectedRegencyBoundaryLayer.setStyle({ color: '#1f2937', weight: 2.5, fillOpacity: 0.18 });
+
+                                    if (regency) {
+                                        showRegencyMapDetail(province, regency);
+                                    } else {
+                                        showUnpublishedRegencyMapDetail(province, regencyName);
+                                    }
+
+                                    mapSpm.closePopup();
+                                    L.popup()
+                                        .setLatLng(event.latlng)
+                                        .setContent(createRegencyBoundaryPopup(province, regencyName, regency))
+                                        .openOn(mapSpm);
+                                },
+                            });
+                        },
+                    }).addTo(mapSpm);
+                    regencyBoundaryLayer.bringToFront();
+                    boundaryState.textContent = 'Menampilkan batas ' + features.length + ' kabupaten/kota di ' + province.province_name + '. Klik wilayah untuk melihat indeksnya.';
+                } catch (error) {
+                    if (requestId !== regencyBoundaryRequestId) return;
+                    boundaryState.textContent = 'Batas kabupaten/kota gagal dimuat. Pilih provinsi lagi untuk mencoba.';
+                    console.error('Error loading public regency boundaries:', error);
+                }
+            }
+
+            function createRegencyBoundaryPopup(province, regencyName, regency) {
+                var wrapper = document.createElement('div');
+                addText(wrapper, 'h6', regency?.regency_name || regencyName, 'fw-bold mb-1');
+                addText(wrapper, 'p', province.province_name, 'small text-muted mb-2');
+
+                if (!regency) {
+                    addText(wrapper, 'p', 'Belum ada data SPM tahun ' + (mapPayload.year ?? 'ini') + '.', 'mb-0 text-muted');
+                    return wrapper;
+                }
+
+                addText(wrapper, 'strong', 'Indeks SPM: ' + Number(regency.spm).toFixed(2), 'd-block mb-2');
+                var badge = addText(wrapper, 'span', regency.category, 'badge');
+                badge.style.backgroundColor = mapColors[regency.category];
+                badge.style.color = '#fff';
+
+                return wrapper;
             }
 
             function ringContainsPoint(ring, longitude, latitude) {
@@ -1452,6 +1598,7 @@
                                     selectedProvinceLayer.setStyle({ weight: 4, color: '#1f2937', dashArray: '', fillOpacity: 0.9 });
                                     mapSpm.fitBounds(selectedProvinceLayer.getBounds(), { padding: [24, 24] });
                                     renderProvinceDetail(provinceData);
+                                    showRegencyBoundaries(provinceData);
                                 }
                             });
                         }

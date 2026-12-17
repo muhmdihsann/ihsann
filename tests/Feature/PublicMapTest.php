@@ -32,7 +32,10 @@ class PublicMapTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('Provinsi yang paling terdampak kebakaran')
-            ->assertSee('Data hotspot seluruh provinsi');
+            ->assertSee('Data hotspot seluruh provinsi')
+            ->assertSee('public-map-boundary-state', false)
+            ->assertSee('Klik provinsi untuk melihat batas kabupaten/kota.')
+            ->assertSee('Badan Informasi Geospasial (BIG)');
     }
 
     public function test_hotspot_endpoint_returns_cached_firms_geojson(): void
