@@ -38,6 +38,21 @@ class PublicMapTest extends TestCase
             ->assertSee('Badan Informasi Geospasial (BIG)');
     }
 
+    public function test_homepage_displays_the_closed_assisten_beru_chat_launcher(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Assisten Beru')
+            ->assertSee('id="beru-chat-toggle"', false)
+            ->assertSee('aria-expanded="false"', false)
+            ->assertSee('id="beru-chat-panel"', false)
+            ->assertSee('aria-labelledby="beru-chat-title" hidden', false)
+            ->assertSee('Data DKI Jakarta', false)
+            ->assertSee('Hotspot Jawa Tengah')
+            ->assertSee('Pendaftaran Pemda')
+            ->assertSee('AQI Jakarta');
+    }
+
     public function test_hotspot_endpoint_returns_cached_firms_geojson(): void
     {
         config([

@@ -383,6 +383,43 @@
     </footer>
 
     <a href="#" class="sp-top" id="spTop" aria-label="Kembali ke atas"><i class="fas fa-arrow-up"></i></a>
+
+    <aside class="beru-chat" aria-label="Chatbot Assisten Beru">
+        <section class="beru-chat__panel" id="beru-chat-panel" role="dialog" aria-labelledby="beru-chat-title" hidden>
+            <header class="beru-chat__header">
+                <div>
+                    <span class="beru-chat__status"><span aria-hidden="true"></span> Siap membantu</span>
+                    <h2 id="beru-chat-title">Assisten Beru</h2>
+                    <p>Asisten informasi SPM Kebakaran</p>
+                </div>
+                <button class="beru-chat__close" id="beru-chat-close" type="button" aria-label="Tutup chat">&times;</button>
+            </header>
+            <div class="beru-chat__messages" id="beru-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
+                <div class="beru-chat__message beru-chat__message--assistant">
+                    Halo! Saya Assisten Beru. Saya bisa membantu soal data SPM, hotspot, kualitas udara, pendaftaran Pemda, dan penggunaan peta.
+                </div>
+            </div>
+            <div class="beru-chat__quick-replies" id="beru-chat-quick-replies" aria-label="Pertanyaan cepat">
+                <button type="button" data-prompt="Bagaimana cara mencari data wilayah?">Cara mencari wilayah</button>
+                <button type="button" data-prompt="Apa arti kategori indeks SPM?">Arti kategori indeks</button>
+                <button type="button" data-prompt="Berapa titik hotspot di Jawa Tengah?">Hotspot Jawa Tengah</button>
+                <button type="button" data-prompt="Bagaimana pendaftaran Pemda?">Pendaftaran Pemda</button>
+                <button type="button" data-prompt="Berapa AQI Jakarta sekarang?">AQI Jakarta</button>
+                <button type="button" data-prompt="Bagaimana data SPM DKI Jakarta?">Data DKI Jakarta</button>
+            </div>
+            <form class="beru-chat__form" id="beru-chat-form">
+                <label class="visually-hidden" for="beru-chat-input">Tulis pertanyaan untuk Assisten Beru</label>
+                <input id="beru-chat-input" type="text" maxlength="240" autocomplete="off" placeholder="Tulis pertanyaan..." required>
+                <button type="submit" aria-label="Kirim pertanyaan"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+            </form>
+            <p class="beru-chat__note">Jawaban otomatis berdasarkan informasi dan data publik yang tersedia.</p>
+        </section>
+        <button class="beru-chat__toggle" id="beru-chat-toggle" type="button" aria-label="Buka chat Assisten Beru" aria-controls="beru-chat-panel" aria-expanded="false">
+            <i class="fas fa-comment-dots" aria-hidden="true"></i>
+            <span>Assisten Beru</span>
+            <span class="beru-chat__drag-hint" aria-hidden="true">::</span>
+        </button>
+    </aside>
 </div>
 @endsection
 
@@ -792,6 +829,82 @@
         .sp-top.is-shown { opacity: 1; transform: none; pointer-events: auto; }
         .sp-top:hover { background: var(--red-dark); }
 
+        .beru-chat__toggle {
+            position: fixed; right: 22px; bottom: 84px; z-index: 1601;
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 13px 15px; border: 0; border-radius: 999px;
+            background: linear-gradient(135deg, var(--navy), #174a9c);
+            color: var(--white); font: inherit; font-weight: 700;
+            box-shadow: 0 12px 30px rgba(11, 46, 111, .3);
+            cursor: grab; touch-action: none; user-select: none;
+        }
+        .beru-chat__toggle:active { cursor: grabbing; }
+        .beru-chat__toggle > i { font-size: 1.15rem; }
+        .beru-chat__drag-hint { opacity: .7; font-size: .75rem; line-height: 1; }
+        .beru-chat__toggle:focus-visible, .beru-chat__close:focus-visible,
+        .beru-chat__quick-replies button:focus-visible, .beru-chat__form button:focus-visible,
+        .beru-chat__form input:focus-visible {
+            outline: 3px solid #f5bf36; outline-offset: 3px;
+        }
+        .beru-chat__panel {
+            position: fixed; z-index: 1600;
+            display: flex; flex-direction: column;
+            width: min(370px, calc(100vw - 24px));
+            height: min(540px, calc(100vh - 24px));
+            height: min(540px, calc(100dvh - 24px));
+            overflow: hidden; border: 1px solid #dfe6f2; border-radius: 18px;
+            background: #fff; color: #17243b;
+            box-shadow: 0 22px 65px rgba(10, 28, 62, .25);
+        }
+        .beru-chat__panel[hidden] { display: none; }
+        .beru-chat__header {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+            padding: 17px 18px; background: var(--navy); color: #fff;
+        }
+        .beru-chat__header h2 { margin: 4px 0 2px; color: #fff; font-size: 1.15rem; }
+        .beru-chat__header p { margin: 0; color: rgba(255,255,255,.78); font-size: .8rem; }
+        .beru-chat__status { display: inline-flex; align-items: center; gap: 6px; color: #d7edff; font-size: .72rem; }
+        .beru-chat__status span { width: 7px; height: 7px; border-radius: 50%; background: #62d59a; }
+        .beru-chat__close {
+            display: grid; width: 34px; height: 34px; place-items: center;
+            border: 1px solid rgba(255,255,255,.3); border-radius: 50%;
+            background: transparent; color: #fff; font-size: 1.35rem; line-height: 1; cursor: pointer;
+        }
+        .beru-chat__messages {
+            display: flex; flex: 1; flex-direction: column; gap: 10px;
+            overflow-y: auto; padding: 16px; overscroll-behavior: contain;
+        }
+        .beru-chat__message {
+            max-width: 90%; padding: 10px 12px; border-radius: 14px;
+            font-size: .88rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+        }
+        .beru-chat__message--assistant { align-self: flex-start; border: 1px solid #e5eaf2; border-bottom-left-radius: 4px; background: #f3f6fb; }
+        .beru-chat__message--user { align-self: flex-end; border-bottom-right-radius: 4px; background: #e7efff; color: #173a73; }
+        .beru-chat__quick-replies { display: flex; gap: 7px; overflow-x: auto; padding: 0 14px 12px; }
+        .beru-chat__quick-replies button {
+            flex: 0 0 auto; padding: 7px 10px; border: 1px solid #dbe4f3; border-radius: 999px;
+            background: #fff; color: #24477d; font: inherit; font-size: .74rem; cursor: pointer;
+        }
+        .beru-chat__quick-replies button:hover { background: #f3f6fb; }
+        .beru-chat__form {
+            display: flex; align-items: center; gap: 8px; padding: 12px 14px;
+            border-top: 1px solid #e8edf5;
+        }
+        .beru-chat__form input {
+            min-width: 0; flex: 1; padding: 10px 12px; border: 1px solid #dbe2ed; border-radius: 10px;
+            color: #17243b; font: inherit; font-size: .88rem;
+        }
+        .beru-chat__form button {
+            display: grid; width: 40px; height: 40px; place-items: center;
+            border: 0; border-radius: 10px; background: var(--red); color: #fff; cursor: pointer;
+        }
+        .beru-chat__form button:hover { background: var(--red-dark); }
+        .beru-chat__note { margin: 0; padding: 0 14px 12px; color: #6b7890; font-size: .68rem; text-align: center; }
+        @media (max-width: 480px) {
+            .beru-chat__toggle { right: 14px; bottom: 76px; padding: 12px 14px; }
+            .beru-chat__panel { border-radius: 16px; }
+        }
+
         .js-anim .reveal {
             opacity: 0; transform: translateY(28px);
             transition: opacity .7s ease var(--d, 0ms), transform .7s cubic-bezier(.2,.7,.2,1) var(--d, 0ms);
@@ -903,6 +1016,7 @@
             };
 
             var mapPayload = @json($mapPayload ?? ['year' => null, 'provinces' => []]);
+            window.publicSpmMapPayload = mapPayload;
             var searchInput = document.getElementById('searchInput');
             var searchButton = document.querySelector('.sp-search button');
             var searchResults = document.getElementById('searchResults');
@@ -920,6 +1034,8 @@
             var hotspotProvinceLayers = [];
             var hotspotProvinceCounts = [];
             var hotspotFeatures = null;
+            var hotspotBoundaryPromise = null;
+            var hotspotRetrievedAt = null;
             var hotspotSummaryElement = document.getElementById('provinsi-terdampak-container');
             var hotspotSummaryIsVisible = !('IntersectionObserver' in window);
             var hotspotSummaryNote = document.getElementById('provinsi-terdampak-note');
@@ -1596,7 +1712,7 @@
                 return wrapper;
             }
 
-            fetch('{{ url("geojson/indonesia-prov.geojson") }}')
+            hotspotBoundaryPromise = fetch('{{ url("geojson/indonesia-prov.geojson") }}')
                 .then(function (response) { return response.json(); })
                 .then(function (data) {
                     hotspotProvinceLayers = [];
@@ -1654,6 +1770,9 @@
             var airQualityEndpoint = @json(route('peta.air-quality'));
             var hotspotEndpoint = @json(route('peta.hotspots'));
             var airQualityLoadInProgress = false;
+            var airQualityLoadPromise = null;
+            var airQualityCities = null;
+            var airQualityRetrievedAt = null;
             var hasLoadedAirQuality = false;
             var hotspotLoadInProgress = false;
             var hasLoadedHotspots = false;
@@ -1717,94 +1836,151 @@
             }
 
             async function loadAirQuality() {
-                if (airQualityLoadInProgress) return;
+                if (airQualityLoadInProgress) return airQualityLoadPromise;
                 airQualityLoadInProgress = true;
                 var loading = document.getElementById('iqair-loading');
                 var status = document.getElementById('iqair-data-status');
+                airQualityLoadPromise = (async function () {
+                    try {
+                        var response = await fetch(airQualityEndpoint, { headers: { Accept: 'application/json' } });
+                        var payload = await response.json();
+                        if (!response.ok) throw new Error(payload.message || 'Data IQAir belum tersedia.');
 
-                try {
-                    var response = await fetch(airQualityEndpoint, { headers: { Accept: 'application/json' } });
-                    var payload = await response.json();
-                    if (!response.ok) throw new Error(payload.message || 'Data IQAir belum tersedia.');
+                        airGroup.clearLayers();
+                        var cities = payload.cities || [];
+                        airQualityCities = cities;
+                        airQualityRetrievedAt = payload.retrieved_at || null;
+                        cities.forEach(function (city) {
+                            var lng = Number(city.longitude);
+                            var lat = Number(city.latitude);
+                            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
 
-                    airGroup.clearLayers();
-                    var cities = payload.cities || [];
-                    cities.forEach(function (city) {
-                        var lng = Number(city.longitude);
-                        var lat = Number(city.latitude);
-                        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-                        var aqi = city.aqi_us === null || city.aqi_us === undefined ? null : Number(city.aqi_us);
-                        var color = aqi === null ? '#64748b' : aqiColor(aqi);
-                        L.circle([lat, lng], { radius: 55000, color: color, weight: 0, fillColor: color, fillOpacity: 0.12, className: 'aqi-heat' }).addTo(airGroup);
-                        var numberIcon = L.divIcon({
-                            className: 'aqi-number-marker',
-                            html: '<span style="background:' + color + '">' + (aqi === null ? '—' : aqi) + '</span>',
-                            iconSize: [34, 34],
-                            iconAnchor: [17, 17],
+                            var aqi = city.aqi_us === null || city.aqi_us === undefined ? null : Number(city.aqi_us);
+                            var color = aqi === null ? '#64748b' : aqiColor(aqi);
+                            L.circle([lat, lng], { radius: 55000, color: color, weight: 0, fillColor: color, fillOpacity: 0.12, className: 'aqi-heat' }).addTo(airGroup);
+                            var numberIcon = L.divIcon({
+                                className: 'aqi-number-marker',
+                                html: '<span style="background:' + color + '">' + (aqi === null ? '—' : aqi) + '</span>',
+                                iconSize: [34, 34],
+                                iconAnchor: [17, 17],
+                            });
+                            L.marker([lat, lng], { icon: numberIcon }).addTo(airGroup).bindPopup(airQualityPopup(city));
                         });
-                        L.marker([lat, lng], { icon: numberIcon }).addTo(airGroup).bindPopup(airQualityPopup(city));
-
-                    });
-                    var updatedAt = new Date(payload.retrieved_at).toLocaleTimeString('id-ID', {
-                        timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit'
-                    });
-                    status.textContent = cities.length + ' lokasi IQAir berhasil dimuat · respons diterima ' + updatedAt + ' WIB';
-                    loading.style.display = 'none';
-                    hasLoadedAirQuality = true;
-                } catch (error) {
-                    status.textContent = hasLoadedAirQuality ? 'Pembaruan gagal; menampilkan data terakhir.' : 'Data IQAir sementara tidak dapat dimuat.';
-                    if (!hasLoadedAirQuality) {
-                        loading.replaceChildren();
-                        addText(loading, 'b', 'Data kualitas udara belum tersedia');
-                        addText(loading, 'span', error.message || 'Coba lagi beberapa saat.');
+                        var updatedAt = new Date(payload.retrieved_at).toLocaleTimeString('id-ID', {
+                            timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit'
+                        });
+                        status.textContent = cities.length + ' lokasi IQAir berhasil dimuat · respons diterima ' + updatedAt + ' WIB';
+                        loading.style.display = 'none';
+                        hasLoadedAirQuality = true;
+                    } catch (error) {
+                        status.textContent = hasLoadedAirQuality ? 'Pembaruan gagal; menampilkan data terakhir.' : 'Data IQAir sementara tidak dapat dimuat.';
+                        if (!hasLoadedAirQuality) {
+                            loading.replaceChildren();
+                            addText(loading, 'b', 'Data kualitas udara belum tersedia');
+                            addText(loading, 'span', error.message || 'Coba lagi beberapa saat.');
+                        }
+                    } finally {
+                        airQualityLoadInProgress = false;
+                        airQualityLoadPromise = null;
                     }
-                } finally {
-                    airQualityLoadInProgress = false;
-                }
+                })();
+
+                return airQualityLoadPromise;
             }
+
+            window.getPublicAirQualitySummary = async function () {
+                if (!Array.isArray(airQualityCities)) await loadAirQuality();
+                if (!Array.isArray(airQualityCities)) {
+                    throw new Error('Data kualitas udara IQAir belum tersedia.');
+                }
+
+                return {
+                    retrievedAt: airQualityRetrievedAt,
+                    cities: airQualityCities.map(function (city) {
+                        var aqi = city.aqi_us === null || city.aqi_us === undefined ? null : Number(city.aqi_us);
+                        return {
+                            city: city.city,
+                            requestedCity: city.requested_city,
+                            state: city.state,
+                            aqiUs: aqi,
+                            aqiCategory: aqi === null || !Number.isFinite(aqi) ? null : aqiLabel(aqi),
+                            mainPollutant: city.main_pollutant,
+                            measuredAt: city.measured_at,
+                            weather: city.weather || {},
+                        };
+                    }),
+                };
+            };
 
             async function loadHotspots() {
-                if (hotspotLoadInProgress) return;
+                if (hotspotLoadInProgress) return hotspotLoadPromise;
                 hotspotLoadInProgress = true;
                 var status = document.getElementById('nasa-data-status');
+                hotspotLoadPromise = (async function () {
+                    try {
+                        var response = await fetch(hotspotEndpoint, { headers: { Accept: 'application/geo+json, application/json' } });
+                        var payload = await response.json();
+                        if (!response.ok) throw new Error(payload.message || 'Data hotspot NASA FIRMS belum tersedia.');
 
-                try {
-                    var response = await fetch(hotspotEndpoint, { headers: { Accept: 'application/geo+json, application/json' } });
-                    var payload = await response.json();
-                    if (!response.ok) throw new Error(payload.message || 'Data hotspot NASA FIRMS belum tersedia.');
+                        fireGroup.clearLayers();
+                        hotspotFeatures = payload.features || [];
+                        hotspotRetrievedAt = payload.retrieved_at || null;
+                        hotspotFeatures.forEach(function (feature) {
+                            if (!feature.geometry || feature.geometry.type !== 'Point') return;
+                            var longitude = Number(feature.geometry.coordinates[0]);
+                            var latitude = Number(feature.geometry.coordinates[1]);
+                            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
 
-                    fireGroup.clearLayers();
-                    hotspotFeatures = payload.features || [];
-                    hotspotFeatures.forEach(function (feature) {
-                        if (!feature.geometry || feature.geometry.type !== 'Point') return;
-                        var longitude = Number(feature.geometry.coordinates[0]);
-                        var latitude = Number(feature.geometry.coordinates[1]);
-                        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
-
-                        var properties = feature.properties || {};
-                        L.circleMarker([latitude, longitude], {
-                            renderer: hotspotRenderer,
-                            radius: 6,
-                            color: '#ffffff',
-                            weight: 1,
-                            fillColor: '#ef4444',
-                            fillOpacity: 0.9,
-                        }).addTo(fireGroup).bindPopup(function () {
-                            return hotspotPopup(properties);
+                            var properties = feature.properties || {};
+                            L.circleMarker([latitude, longitude], {
+                                renderer: hotspotRenderer,
+                                radius: 6,
+                                color: '#ffffff',
+                                weight: 1,
+                                fillColor: '#ef4444',
+                                fillOpacity: 0.9,
+                            }).addTo(fireGroup).bindPopup(function () {
+                                return hotspotPopup(properties);
+                            });
                         });
-                    });
 
-                    renderHotspotProvinceSummary();
-                    var updatedAt = new Date(payload.retrieved_at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
-                    status.textContent = payload.count + ' hotspot aktif · NASA FIRMS ' + payload.product + ' · diperbarui ' + updatedAt + ' WIB';
-                    hasLoadedHotspots = true;
-                } catch (error) {
-                    status.textContent = hasLoadedHotspots ? 'Pembaruan hotspot gagal; data terakhir tetap ditampilkan.' : 'Hotspot NASA FIRMS sementara tidak dapat dimuat.';
-                } finally {
-                    hotspotLoadInProgress = false;
-                }
+                        renderHotspotProvinceSummary();
+                        var updatedAt = new Date(payload.retrieved_at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
+                        status.textContent = payload.count + ' hotspot aktif · NASA FIRMS ' + payload.product + ' · diperbarui ' + updatedAt + ' WIB';
+                        hasLoadedHotspots = true;
+                    } catch (error) {
+                        status.textContent = hasLoadedHotspots ? 'Pembaruan hotspot gagal; data terakhir tetap ditampilkan.' : 'Hotspot NASA FIRMS sementara tidak dapat dimuat.';
+                    } finally {
+                        hotspotLoadInProgress = false;
+                        hotspotLoadPromise = null;
+                    }
+                })();
+
+                return hotspotLoadPromise;
             }
+
+            var hotspotLoadPromise = null;
+
+            window.getPublicHotspotSummary = async function () {
+                hotspotSummaryIsVisible = true;
+                if (hotspotBoundaryPromise) await hotspotBoundaryPromise;
+                if (!hotspotProvinceLayers.length) {
+                    throw new Error('Batas provinsi untuk ringkasan hotspot belum tersedia.');
+                }
+                if (!Array.isArray(hotspotFeatures)) await loadHotspots();
+                if (!Array.isArray(hotspotFeatures)) {
+                    throw new Error('Data hotspot NASA FIRMS belum tersedia.');
+                }
+
+                renderHotspotProvinceSummary();
+                return {
+                    total: hotspotFeatures.length,
+                    retrievedAt: hotspotRetrievedAt,
+                    provinces: hotspotProvinceCounts.map(function (item) {
+                        return { name: item.name, count: item.count };
+                    }),
+                };
+            };
 
             document.getElementById('toggle-air-layer').addEventListener('click', function (event) {
                 var button = event.currentTarget;
@@ -1989,5 +2165,427 @@
                 }, 6000);
             }
         })();
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var toggle = document.getElementById('beru-chat-toggle');
+            var panel = document.getElementById('beru-chat-panel');
+            var closeButton = document.getElementById('beru-chat-close');
+            var form = document.getElementById('beru-chat-form');
+            var input = document.getElementById('beru-chat-input');
+            var messages = document.getElementById('beru-chat-messages');
+            var quickReplies = document.getElementById('beru-chat-quick-replies');
+
+            if (!toggle || !panel || !closeButton || !form || !input || !messages) return;
+
+            var mapPayload = window.publicSpmMapPayload || { year: null, provinces: [] };
+            var pointer = null;
+            var suppressNextClick = false;
+
+            function normalize(value) {
+                return String(value || '')
+                    .toLocaleLowerCase('id-ID')
+                    .replace(/kabupaten/g, 'kab')
+                    .replace(/administrasi/g, 'adm')
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-z0-9]/g, '');
+            }
+
+            function addMessage(text, sender) {
+                var message = document.createElement('div');
+                message.className = 'beru-chat__message beru-chat__message--' + sender;
+                message.textContent = text;
+                messages.appendChild(message);
+                messages.scrollTop = messages.scrollHeight;
+                return message;
+            }
+
+            function publishedValue(area) {
+                if (!area || area.spm === null || area.spm === undefined || !Number.isFinite(Number(area.spm))) {
+                    return null;
+                }
+
+                return Number(area.spm).toFixed(2);
+            }
+
+            function jakartaResponse() {
+                var jakarta = (mapPayload.provinces || []).find(function (province) {
+                    return province.map_key === 'JAKARTA';
+                });
+                var aggregate = jakarta && (jakarta.regencies || []).find(function (regency) {
+                    return normalize(regency.regency_name || regency.name) === 'jakartaraya';
+                });
+                var value = publishedValue(aggregate);
+
+                if (!value) {
+                    return 'Saat ini belum ada data SPM DKI Jakarta yang dipublikasikan untuk tahun ' + (mapPayload.year || 'yang dipilih') + '.';
+                }
+
+                return 'Data DKI Jakarta tahun ' + (mapPayload.year || '-') + ' tercatat ' + value +
+                    (aggregate.category ? ' (' + aggregate.category + ')' : '') +
+                    ', berdasarkan data agregat JAKARTA RAYA. Nilai ini bukan skor khusus masing-masing kota administrasi.';
+            }
+
+            function findAreaResponse(query) {
+                var matches = [];
+                (mapPayload.provinces || []).forEach(function (province) {
+                    (province.regencies || []).forEach(function (regency) {
+                        var name = regency.regency_name || regency.name || '';
+                        var key = normalize(name);
+                        if (key.length >= 4 && query.indexOf(key) !== -1) {
+                            matches.push({
+                                name: name,
+                                provinceName: province.province_name,
+                                area: regency,
+                                type: 'Kabupaten/kota',
+                                key: key,
+                            });
+                        }
+                    });
+
+                    var provinceKey = normalize(province.province_name);
+                    if (provinceKey.length >= 4 && query.indexOf(provinceKey) !== -1) {
+                        matches.push({
+                            name: province.province_name,
+                            provinceName: province.province_name,
+                            area: province,
+                            type: 'Provinsi',
+                            key: provinceKey,
+                        });
+                    }
+                });
+
+                matches.sort(function (left, right) {
+                    return right.key.length - left.key.length;
+                });
+
+                var match = matches[0];
+                if (!match) return null;
+
+                var value = publishedValue(match.area);
+                if (!value) {
+                    return 'Belum ada data SPM yang dipublikasikan untuk ' + match.name + ' pada tahun ' + (mapPayload.year || 'yang dipilih') + '.';
+                }
+
+                return match.type + ' ' + match.name + (match.type === 'Kabupaten/kota' ? ', ' + match.provinceName : '') +
+                    ' memiliki indeks SPM ' + value + (match.area.category ? ' (' + match.area.category + ')' : '') +
+                    ' pada tahun ' + (mapPayload.year || '-') + '.';
+            }
+
+            function formatDataRetrievedAt(value) {
+                if (!value) return '';
+
+                var date = new Date(value);
+                if (Number.isNaN(date.getTime())) return '';
+
+                return ' Respons diterima pukul ' +
+                    date.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }) +
+                    ' WIB.';
+            }
+
+            function provinceMatchesQuestion(name, query) {
+                var key = normalize(name);
+                if (key.length >= 4 && query.indexOf(key) !== -1) return true;
+
+                var aliases = {
+                    diyogyakarta: ['diy', 'jogja', 'yogya'],
+                    dkijakarta: ['dki'],
+                    kepulauanriau: ['kepri'],
+                    kepulauanbangkabelitung: ['babel'],
+                };
+
+                return (aliases[key] || []).some(function (alias) {
+                    return query.indexOf(alias) !== -1;
+                });
+            }
+
+            async function getHotspotReply(query) {
+                if (query.indexOf('apaitu') !== -1 || query.indexOf('pengertian') !== -1) {
+                    return 'Hotspot adalah indikasi titik panas yang terdeteksi sensor satelit NASA FIRMS. Deteksi ini perlu verifikasi lapangan dan tidak selalu berarti kebakaran yang sudah dipastikan.';
+                }
+
+                if (typeof window.getPublicHotspotSummary !== 'function') {
+                    return 'Data hotspot belum siap dimuat. Coba buka tab Hotspot & Kualitas Udara pada peta, lalu tanyakan kembali.';
+                }
+
+                var summary;
+                try {
+                    summary = await window.getPublicHotspotSummary();
+                } catch (error) {
+                    console.error('Assisten Beru could not load public hotspot data.', error);
+                    return 'Maaf, data hotspot NASA FIRMS sedang tidak tersedia. Silakan coba beberapa saat lagi atau buka tab Hotspot & Kualitas Udara pada peta.';
+                }
+
+                var province = summary.provinces.find(function (item) {
+                    return provinceMatchesQuestion(item.name, query);
+                });
+                var updatedAt = formatDataRetrievedAt(summary.retrievedAt);
+
+                if (province) {
+                    return province.count.toLocaleString('id-ID') + ' hotspot terpetakan di ' + province.name +
+                        ' pada data NASA FIRMS terbaru.' + updatedAt +
+                        ' Titik panas satelit merupakan indikasi awal dan perlu verifikasi lapangan.';
+                }
+
+                if (summary.total === 0) {
+                    return 'Tidak ada titik hotspot pada data NASA FIRMS yang berhasil dimuat saat ini.' + updatedAt;
+                }
+
+                var topProvinces = summary.provinces
+                    .filter(function (item) { return item.count > 0; })
+                    .slice(0, 5)
+                    .map(function (item) { return item.name + ': ' + item.count.toLocaleString('id-ID'); });
+                var assignedTotal = summary.provinces.reduce(function (total, item) { return total + item.count; }, 0);
+
+                return 'NASA FIRMS mencatat ' + summary.total.toLocaleString('id-ID') +
+                    ' hotspot di seluruh Indonesia. ' +
+                    (topProvinces.length ? 'Provinsi dengan titik terbanyak: ' + topProvinces.join('; ') + '. ' : '') +
+                    assignedTotal.toLocaleString('id-ID') + ' titik berhasil dipetakan ke batas provinsi.' + updatedAt +
+                    ' Data hotspot adalah indikasi satelit dan perlu verifikasi lapangan.';
+            }
+
+            async function getAirQualityReply(query) {
+                if (typeof window.getPublicAirQualitySummary !== 'function') {
+                    return 'Data kualitas udara belum siap dimuat. Coba buka tab Hotspot & Kualitas Udara pada peta, lalu tanyakan kembali.';
+                }
+
+                var summary;
+                try {
+                    summary = await window.getPublicAirQualitySummary();
+                } catch (error) {
+                    console.error('Assisten Beru could not load public air quality data.', error);
+                    return 'Maaf, data IQAir sedang tidak tersedia. Silakan coba beberapa saat lagi atau buka tab Hotspot & Kualitas Udara pada peta.';
+                }
+
+                var city = summary.cities
+                    .filter(function (item) {
+                        return [item.city, item.requestedCity, item.state].some(function (name) {
+                            var key = normalize(name);
+                            return key.length >= 4 && query.indexOf(key) !== -1;
+                        });
+                    })
+                    .sort(function (left, right) {
+                        return normalize(right.city || right.requestedCity).length - normalize(left.city || left.requestedCity).length;
+                    })[0];
+
+                var updatedAt = formatDataRetrievedAt(summary.retrievedAt);
+                if (city) {
+                    var locationName = city.city || city.requestedCity || 'Lokasi tidak diketahui';
+                    var stateLabel = city.state && normalize(city.state) !== normalize(locationName) ? ', ' + city.state : '';
+                    var aqi = Number.isFinite(city.aqiUs) ? 'US AQI ' + city.aqiUs + (city.aqiCategory ? ' (' + city.aqiCategory + ')' : '') : 'AQI belum tersedia';
+                    var pollutantNames = { P2: 'PM2.5', P1: 'PM1', P10: 'PM10', O3: 'Ozon', N2: 'Nitrogen dioksida', S2: 'Sulfur dioksida', CO: 'Karbon monoksida' };
+                    var pollutant = pollutantNames[String(city.mainPollutant || '').toUpperCase()] || city.mainPollutant;
+                    var weather = city.weather || {};
+                    var weatherDetails = [];
+                    if (weather.temperature_c !== null && weather.temperature_c !== undefined) weatherDetails.push('suhu ' + weather.temperature_c + '°C');
+                    if (weather.humidity_percent !== null && weather.humidity_percent !== undefined) weatherDetails.push('kelembapan ' + weather.humidity_percent + '%');
+                    if (weather.wind_speed_m_s !== null && weather.wind_speed_m_s !== undefined) weatherDetails.push('angin ' + weather.wind_speed_m_s + ' m/s');
+                    var measuredAt = city.measuredAt ? new Date(city.measuredAt) : null;
+                    var measuredText = measuredAt && !Number.isNaN(measuredAt.getTime())
+                        ? ' Pengukuran: ' + measuredAt.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB.'
+                        : '';
+
+                    return locationName + stateLabel + ': ' + aqi +
+                        (pollutant ? '. Polutan utama: ' + pollutant + '.' : '.') +
+                        (weatherDetails.length ? ' Cuaca: ' + weatherDetails.join(', ') + '.' : '') +
+                        measuredText + updatedAt + ' Data dari IQAir, bukan prakiraan cuaca.';
+                }
+
+                var availableCities = summary.cities
+                    .filter(function (item) { return Number.isFinite(item.aqiUs); })
+                    .sort(function (left, right) { return right.aqiUs - left.aqiUs; })
+                    .slice(0, 5)
+                    .map(function (item) {
+                        return (item.city || item.requestedCity) + ': ' + item.aqiUs +
+                            (item.aqiCategory ? ' (' + item.aqiCategory + ')' : '');
+                    });
+
+                return availableCities.length
+                    ? 'Ringkasan IQAir untuk lokasi dengan AQI tertinggi: ' + availableCities.join('; ') + '.' + updatedAt +
+                        ' Sebutkan nama kota untuk melihat rincian. Data bukan prakiraan cuaca.'
+                    : 'Belum ada nilai AQI yang tersedia dari lokasi IQAir saat ini.' + updatedAt;
+            }
+
+            function getReply(question) {
+                var query = normalize(question);
+                if (/^(halo|hai|hi|assalamualaikum|selamatpagi|selamatsiang|selamatmalam)$/.test(query)) {
+                    return 'Halo! Saya bisa membantu soal data SPM, hotspot, kualitas udara, pendaftaran Pemda, sumber data, dan penggunaan peta.';
+                }
+                if (query.indexOf('darurat') !== -1 || query.indexOf('112') !== -1 || query.indexOf('laporankebakaran') !== -1) {
+                    return 'Untuk keadaan darurat kebakaran, hubungi layanan darurat 112. Titik hotspot satelit hanya indikasi awal, bukan konfirmasi kejadian.';
+                }
+                if (query.indexOf('pendaftaran') !== -1 || query.indexOf('daftarpemda') !== -1 || query.indexOf('registrasi') !== -1 || query.indexOf('lapordata') !== -1 || query.indexOf('aksesportal') !== -1 || query.indexOf('portalevaluasi') !== -1) {
+                    return 'Pendaftaran Pemda tersedia melalui tautan WhatsApp “Pendaftaran Pemda” di bagian Untuk Pemda pada footer (0812-2640-4858). Untuk permintaan akses portal atau bantuan data, hubungi pangestufalahasbi@gmail.com.';
+                }
+                if (query.indexOf('sumber') !== -1 || query.indexOf('datadari') !== -1) {
+                    return 'Data SPM mengikuti publikasi yang tersedia pada dashboard. Data hotspot berasal dari sensor satelit NASA FIRMS, sedangkan kualitas udara bersumber dari IQAir. Deteksi hotspot perlu verifikasi lapangan.';
+                }
+                if (query.indexOf('pencegahan') !== -1 || query.indexOf('mitigasi') !== -1) {
+                    return 'Untuk tips pencegahan dan mitigasi, buka bagian Berita & edukasi lalu pilih “Tips Pencegahan dan Mitigasi Kebakaran”. Jika terjadi keadaan darurat, hubungi 112.';
+                }
+                var mentionsProvince = (mapPayload.provinces || []).some(function (province) {
+                    return provinceMatchesQuestion(province.province_name, query);
+                });
+                if (query.indexOf('hotspot') !== -1 || query.indexOf('titikapi') !== -1 || query.indexOf('titikpanas') !== -1 || query.indexOf('titikkebakaran') !== -1 || query.indexOf('nasafirms') !== -1 || (query.indexOf('kebakaran') !== -1 && mentionsProvince)) {
+                    return getHotspotReply(query);
+                }
+                if (query.indexOf('kebakaran') !== -1) {
+                    return 'Assisten Beru bisa menampilkan data hotspot satelit, tetapi titik hotspot perlu diverifikasi di lapangan. Untuk keadaan darurat, hubungi 112.';
+                }
+                if (query.indexOf('kualitasudara') !== -1 || query.indexOf('iqair') !== -1 || query.indexOf('aqi') !== -1 || query.indexOf('polutan') !== -1 || query.indexOf('cuaca') !== -1 || query.indexOf('suhu') !== -1) {
+                    return getAirQualityReply(query);
+                }
+                if (query.indexOf('caridata') !== -1 || query.indexOf('caripeta') !== -1 || query.indexOf('carawilayah') !== -1 || query.indexOf('gunakanpeta') !== -1) {
+                    return 'Gunakan kolom Cari wilayah pada bagian peta, ketik nama provinsi atau kabupaten/kota, lalu pilih hasilnya untuk melihat detail. Data yang tampil mengikuti tahun publikasi yang sedang dipilih.';
+                }
+                if (query.indexOf('kategori') !== -1 || query.indexOf('artispm') !== -1 || query.indexOf('artindeks') !== -1) {
+                    return 'Dashboard mengelompokkan indeks ke kategori Sangat Baik, Baik, Cukup, dan Kurang. Jika belum ada data terpublikasi, wilayah ditandai Belum ada data. Klik wilayah pada peta untuk melihat nilai dan kategorinya.';
+                }
+                if (query.indexOf('tahun') !== -1 || query.indexOf('periode') !== -1) {
+                    return 'Dashboard sedang menampilkan data SPM tahun ' + (mapPayload.year || 'yang dipilih') +
+                        '. Gunakan pilihan Tahun data pada bagian Ringkasan capaian nasional untuk mengganti tahun jika tersedia.';
+                }
+                if (query.indexOf('jakarta') !== -1 || query.indexOf('dki') !== -1) {
+                    return jakartaResponse();
+                }
+
+                var areaReply = findAreaResponse(query);
+                if (areaReply) return areaReply;
+                if (query.indexOf('spm') !== -1 || query.indexOf('indeks') !== -1 || query.indexOf('capaian') !== -1) {
+                    return 'SPM adalah Standar Pelayanan Minimal. Untuk melihat nilai dan kategori, sebutkan nama provinsi/kabupaten/kota atau gunakan pencarian pada peta. Jawaban mengikuti data yang sudah dipublikasikan untuk tahun terpilih.';
+                }
+
+                return 'Saya belum menemukan jawaban yang sesuai dari informasi publik. Coba tanyakan nilai SPM wilayah, jumlah hotspot, kualitas udara, pendaftaran Pemda, sumber data, tahun publikasi, atau cara menggunakan peta.';
+            }
+
+            function submitQuestion(question) {
+                var text = String(question || '').trim();
+                if (!text) return;
+
+                addMessage(text, 'user');
+                if (quickReplies) quickReplies.hidden = true;
+                input.value = '';
+                var reply = getReply(text);
+                if (reply && typeof reply.then === 'function') {
+                    var pendingMessage = addMessage('Sedang memeriksa data publik...', 'assistant');
+                    reply.then(function (response) {
+                        pendingMessage.textContent = response;
+                        messages.scrollTop = messages.scrollHeight;
+                    });
+                    return;
+                }
+
+                addMessage(reply, 'assistant');
+            }
+
+            function positionPanel() {
+                if (panel.hidden) return;
+
+                var toggleRect = toggle.getBoundingClientRect();
+                var spaceAbove = Math.max(0, toggleRect.top - 24);
+                var spaceBelow = Math.max(0, window.innerHeight - toggleRect.bottom - 24);
+                var placeAbove = spaceAbove > spaceBelow;
+                panel.style.height = Math.min(540, placeAbove ? spaceAbove : spaceBelow) + 'px';
+                var panelRect = panel.getBoundingClientRect();
+                var left = Math.max(12, Math.min(toggleRect.right - panelRect.width, window.innerWidth - panelRect.width - 12));
+                var top = placeAbove ? toggleRect.top - panelRect.height - 12 : toggleRect.bottom + 12;
+                top = Math.max(12, Math.min(top, Math.max(12, window.innerHeight - panelRect.height - 12)));
+
+                panel.style.left = left + 'px';
+                panel.style.top = top + 'px';
+                panel.style.right = 'auto';
+                panel.style.bottom = 'auto';
+            }
+
+            function setOpen(isOpen) {
+                panel.hidden = !isOpen;
+                toggle.setAttribute('aria-expanded', String(isOpen));
+                toggle.setAttribute('aria-label', (isOpen ? 'Tutup' : 'Buka') + ' chat Assisten Beru. Seret untuk memindahkan tombol.');
+
+                if (isOpen) {
+                    positionPanel();
+                    input.focus();
+                } else {
+                    toggle.focus();
+                }
+            }
+
+            toggle.addEventListener('click', function () {
+                if (suppressNextClick) {
+                    suppressNextClick = false;
+                    return;
+                }
+                setOpen(panel.hidden);
+            });
+            closeButton.addEventListener('click', function () { setOpen(false); });
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                submitQuestion(input.value);
+            });
+
+            if (quickReplies) {
+                quickReplies.addEventListener('click', function (event) {
+                    var button = event.target.closest('button[data-prompt]');
+                    if (button) submitQuestion(button.getAttribute('data-prompt'));
+                });
+            }
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !panel.hidden) setOpen(false);
+            });
+
+            toggle.addEventListener('pointerdown', function (event) {
+                if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+                var rect = toggle.getBoundingClientRect();
+                pointer = {
+                    id: event.pointerId,
+                    startX: event.clientX,
+                    startY: event.clientY,
+                    left: rect.left,
+                    top: rect.top,
+                    moved: false,
+                };
+                toggle.setPointerCapture(event.pointerId);
+            });
+
+            toggle.addEventListener('pointermove', function (event) {
+                if (!pointer || pointer.id !== event.pointerId) return;
+
+                var deltaX = event.clientX - pointer.startX;
+                var deltaY = event.clientY - pointer.startY;
+                if (Math.abs(deltaX) < 5 && Math.abs(deltaY) < 5 && !pointer.moved) return;
+
+                pointer.moved = true;
+                var maxLeft = Math.max(12, window.innerWidth - toggle.offsetWidth - 12);
+                var maxTop = Math.max(12, window.innerHeight - toggle.offsetHeight - 12);
+                toggle.style.left = Math.max(12, Math.min(pointer.left + deltaX, maxLeft)) + 'px';
+                toggle.style.top = Math.max(12, Math.min(pointer.top + deltaY, maxTop)) + 'px';
+                toggle.style.right = 'auto';
+                toggle.style.bottom = 'auto';
+                positionPanel();
+                event.preventDefault();
+            });
+
+            function endDrag(event) {
+                if (!pointer || pointer.id !== event.pointerId) return;
+                suppressNextClick = pointer.moved;
+                pointer = null;
+                window.setTimeout(function () { suppressNextClick = false; }, 0);
+            }
+            toggle.addEventListener('pointerup', endDrag);
+            toggle.addEventListener('pointercancel', endDrag);
+
+            window.addEventListener('resize', function () {
+                if (toggle.style.left && toggle.style.top) {
+                    var maxLeft = Math.max(12, window.innerWidth - toggle.offsetWidth - 12);
+                    var maxTop = Math.max(12, window.innerHeight - toggle.offsetHeight - 12);
+                    toggle.style.left = Math.max(12, Math.min(parseFloat(toggle.style.left), maxLeft)) + 'px';
+                    toggle.style.top = Math.max(12, Math.min(parseFloat(toggle.style.top), maxTop)) + 'px';
+                }
+                positionPanel();
+            });
+        });
     </script>
 @endpush

@@ -201,6 +201,21 @@
         .dashboard-regency-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px; max-height: 320px; overflow: auto; }
         .dashboard-regency-button { display: flex; justify-content: space-between; gap: 8px; padding: 9px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; text-align: left; }
         .dashboard-regency-button:hover, .dashboard-regency-button:focus-visible { border-color: #2563eb; background: #eff6ff; }
+        @media (max-width: 575.98px) {
+            #dashboard-map { height: 400px; }
+            .dashboard-map-legend { max-width: calc(100vw - 80px); padding: 8px 10px; font-size: .75rem; line-height: 1.5; }
+            .dashboard-area-detail { padding: 12px; }
+            .dashboard-area-score { flex-wrap: wrap; }
+            .dashboard-area-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .dashboard-regency-list { grid-template-columns: minmax(0, 1fr); }
+            .dashboard-regency-button { min-width: 0; overflow-wrap: anywhere; }
+            #dashboard-map .leaflet-popup-content { width: min(260px, calc(100vw - 100px)) !important; max-width: calc(100vw - 100px); }
+            #dashboard-map .leaflet-popup-content-wrapper { max-width: calc(100vw - 68px); }
+            #dashboard-map .leaflet-popup-content h6,
+            #dashboard-map .leaflet-popup-content li { overflow-wrap: anywhere; }
+            #dashboard-map .leaflet-popup-content button,
+            #dashboard-map .leaflet-popup-content a { white-space: normal; }
+        }
     </style>
 
     <!-- Panggil Library Chart.js dan Leaflet -->
@@ -689,6 +704,10 @@
                                 selectedProvinceLayer = event.target;
                                 selectedProvinceLayer.setStyle({ weight: 4, color: '#1f2937', dashArray: '', fillOpacity: .9 });
                                 dashboardMap.fitBounds(selectedProvinceLayer.getBounds(), { padding: [24, 24] });
+                                if (window.matchMedia('(max-width: 575.98px)').matches) {
+                                    const provinceLayer = selectedProvinceLayer;
+                                    dashboardMap.once('moveend', () => provinceLayer.openPopup());
+                                }
                                 document.getElementById('dashboard-map-breadcrumb').textContent = `Indonesia / ${provinceName}`;
                                 showProvinceDetail(provinceData);
                                 showRegencyBoundaries(provinceData);

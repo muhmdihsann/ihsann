@@ -83,6 +83,24 @@
             margin-bottom: 25px;
         }
 
+        .admin-header-title { display: flex; min-width: 0; align-items: center; gap: 12px; }
+
+        @media (max-width: 767.98px) {
+            .main-content { padding: 16px; }
+            .top-header { gap: 12px; padding: 12px 14px; margin-bottom: 18px; }
+            .admin-header-title { flex: 1; }
+            .admin-header-title h1 { font-size: 1.1rem; line-height: 1.3; }
+            .sidebar { min-height: 0; }
+            .sidebar .position-sticky { position: static !important; }
+            .sidebar .nav-link:hover, .sidebar .nav-link.active { transform: none; }
+        }
+
+        @media (max-width: 479.98px) {
+            .main-content { padding: 12px; }
+            .top-header { padding: 10px 12px; }
+            .top-header .bg-primary { width: 36px !important; height: 36px !important; }
+        }
+
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
@@ -172,7 +190,12 @@
 
             <!-- Modern Top Header -->
             <div class="top-header d-flex justify-content-between align-items-center">
-                <h1 class="h4 fw-bold mb-0 text-dark">@yield('page_title', 'Dashboard')</h1>
+                <div class="admin-header-title">
+                    <button class="btn btn-outline-secondary btn-sm d-md-none" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Buka navigasi">
+                        <i class="fas fa-bars" aria-hidden="true"></i>
+                    </button>
+                    <h1 class="h4 fw-bold mb-0 text-dark">@yield('page_title', 'Dashboard')</h1>
+                </div>
                 <div class="user-profile d-flex align-items-center">
                     <div class="text-end me-3 d-none d-md-block">
                         <div class="fw-bold fs-6">{{ auth()->user()->name ?? 'Administrator' }}</div>

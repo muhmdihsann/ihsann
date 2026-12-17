@@ -91,6 +91,28 @@
     
     .leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
     .leaflet-popup-content { margin: 16px; }
+
+    @media (max-width: 575.98px) {
+        .container.my-5 { margin-top: 1.5rem !important; margin-bottom: 1.5rem !important; }
+        .map-year-control { width: 100%; justify-content: space-between; }
+        .map-year-label { white-space: nowrap; }
+        #map { height: 420px; }
+        #air-quality-map { height: 360px !important; }
+        .map-side-panel {
+            left: 12px;
+            right: 12px;
+            width: auto;
+            transform: translateX(calc(100% + 14px));
+        }
+        .map-side-panel.is-open { transform: translateX(0); }
+        .panel-header { padding: 12px 14px; }
+        .panel-header h5 { font-size: 1rem; }
+        .panel-body { padding: 12px; }
+        .map-popup { min-width: 0; max-width: calc(100vw - 64px); }
+        .map-popup table { display: block; max-width: 100%; overflow-x: auto; }
+        .map-popup td { white-space: nowrap; }
+        .info-legend { pointer-events: none; }
+    }
 </style>
 
 <div class="container my-5">
@@ -99,8 +121,8 @@
             <h2 class="fw-bold mb-1">Peta Persebaran Kinerja SPM Kebakaran</h2>
             <p class="text-muted mb-0">Klik provinsi untuk melihat indeks dan ringkasan kabupaten/kota.</p>
         </div>
-        <label class="d-flex align-items-center gap-2" for="map-year">
-            <span class="fw-semibold text-secondary">Tahun data</span>
+        <label class="map-year-control d-flex align-items-center gap-2" for="map-year">
+            <span class="map-year-label fw-semibold text-secondary">Tahun data</span>
             <select id="map-year" class="form-select shadow-sm border-0 bg-light fw-bold" style="min-width: 120px;">
                 @forelse ($availableYears as $availableYear)
                     <option value="{{ $availableYear }}" @selected($year === $availableYear)>{{ $availableYear }}</option>
@@ -321,7 +343,8 @@
 
                 geoJsonLayer.eachLayer(function(layer) {
                     if (mapKey(layer.feature.properties.PROVINSI) === provKey) {
-                        map.fitBounds(layer.getBounds(), { paddingBottomRight: [400, 0] });
+                        const rightPadding = window.matchMedia('(max-width: 575.98px)').matches ? 0 : 400;
+                        map.fitBounds(layer.getBounds(), { paddingBottomRight: [rightPadding, 0] });
                     }
                 });
             }
