@@ -1235,9 +1235,34 @@
                 var detail = document.createElement('section');
                 detail.className = 'sp-area-detail';
                 addText(detail, 'h3', regencyName + ' · ' + province.province_name, 'sp-area-detail__title');
-                addText(detail, 'p', 'Belum ada data SPM yang dipublikasikan untuk wilayah ini pada tahun ' + (mapPayload.year ?? 'ini') + '.', 'sp-area-detail__subtitle');
+                var aggregate = jakartaAggregateData(province);
+                if (!aggregate) {
+                    addText(detail, 'p', 'Belum ada data SPM yang dipublikasikan untuk wilayah ini pada tahun ' + (mapPayload.year ?? 'ini') + '.', 'sp-area-detail__subtitle');
+                    publicMapDetail.replaceChildren(detail);
+                    publicMapDetail.hidden = false;
+                    return;
+                }
+
+                addText(detail, 'p', 'Data khusus wilayah ini belum tersedia. Data yang tersedia merupakan agregat Provinsi DKI Jakarta.', 'sp-area-detail__subtitle');
+                var score = document.createElement('div');
+                score.className = 'sp-area-detail__score';
+                addText(score, 'strong', Number(aggregate.spm).toFixed(2));
+                var badge = addText(score, 'span', aggregate.category, 'badge');
+                badge.style.backgroundColor = mapColors[aggregate.category];
+                badge.style.color = '#fff';
+                detail.appendChild(score);
+                addText(detail, 'p', 'Nilai agregat ' + aggregate.regency_name + ', bukan nilai khusus ' + regencyName + '.', 'sp-area-detail__subtitle mt-2');
+                appendAreaMetrics(detail, aggregate.metrics || {});
                 publicMapDetail.replaceChildren(detail);
                 publicMapDetail.hidden = false;
+            }
+
+            function jakartaAggregateData(province) {
+                if (province.map_key !== 'JAKARTA') return null;
+
+                return (province.regencies || []).find(function (regency) {
+                    return searchKey(regency.regency_name || regency.name) === 'jakartaraya';
+                }) || null;
             }
 
             async function showRegencyBoundaries(province) {
@@ -1275,11 +1300,14 @@
                             var regency = (province.regencies || []).find(function (item) {
                                 return searchKey(item.regency_name || item.name) === searchKey(regencyName);
                             });
+                            var aggregate = regency ? null : jakartaAggregateData(province);
                             var tooltip = document.createElement('div');
                             addText(tooltip, 'strong', regency?.regency_name || regencyName);
                             addText(tooltip, 'div', regency
                                 ? Number(regency.spm).toFixed(2) + ' · ' + regency.category
-                                : 'Belum ada data SPM');
+                                : aggregate
+                                    ? 'Agregat DKI Jakarta: ' + Number(aggregate.spm).toFixed(2)
+                                    : 'Belum ada data SPM');
 
                             layer.bindTooltip(tooltip, { sticky: true });
                             layer.on({
@@ -1331,6 +1359,14 @@
                 addText(wrapper, 'p', province.province_name, 'small text-muted mb-2');
 
                 if (!regency) {
+                    var aggregate = jakartaAggregateData(province);
+                    if (aggregate) {
+                        addText(wrapper, 'p', 'Data khusus wilayah ini belum tersedia. Data yang tersedia adalah agregat DKI Jakarta:', 'mb-2 text-muted');
+                        addText(wrapper, 'strong', Number(aggregate.spm).toFixed(2) + ' · ' + aggregate.category, 'd-block mb-1');
+                        addText(wrapper, 'p', 'Nilai agregat ' + aggregate.regency_name + ', bukan nilai khusus ' + regencyName + '.', 'mb-0 text-muted');
+                        return wrapper;
+                    }
+
                     addText(wrapper, 'p', 'Belum ada data SPM tahun ' + (mapPayload.year ?? 'ini') + '.', 'mb-0 text-muted');
                     return wrapper;
                 }
